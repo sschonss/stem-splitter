@@ -1,15 +1,11 @@
-import {
-  STEM_IDS,
-  STEM_LABELS,
-  type StemBuffers,
-  type StemId,
-} from "../lib/constants";
-import { encodeWav, downloadBlob } from "../lib/audio";
-import { SAMPLE_RATE } from "../lib/separator";
+import { STEM_LABELS, SAMPLE_RATE, type StemBuffers, type StemId } from "../lib/constants";
+import { encodeWav, downloadBlob, packedToStereo } from "../lib/audio";
 import type { StemMixState } from "../hooks/useStemPlayback";
+import type { StemLayout } from "../lib/separationCore";
 
 type Props = {
   stems: StemBuffers;
+  stemIds: StemLayout;
   mixState: StemMixState;
   playing: boolean;
   currentTime: number;
@@ -22,6 +18,7 @@ type Props = {
 
 export function Mixer({
   stems,
+  stemIds,
   mixState,
   playing,
   currentTime,
@@ -44,7 +41,12 @@ export function Mixer({
         Ligue ou desligue faixas, use solo, ajuste o volume e reproduza tudo sincronizado.
       </p>
       <div className="transport">
-        <button type="button" className="btn primary" onClick={onTogglePlay}>
+        <button
+          type="button"
+          className="btn primary"
+          data-testid="mixer-play"
+          onClick={onTogglePlay}
+        >
           {playing ? "Pausar" : "Reproduzir"}
         </button>
         <span className="time">
@@ -60,26 +62,26 @@ export function Mixer({
           onChange={(e) => onSeek(parseFloat(e.target.value))}
           aria-label="Posição na música"
         />
-        <button type="button" className="btn" onClick={onDownloadMix}>
+        <button type="button" className="btn" data-testid="mixer-download-mix" onClick={onDownloadMix}>
           Baixar mix atual (WAV)
         </button>
       </div>
       <ul className="stem-list">
-        {STEM_IDS.map((id) => (
-          <li key={id} className="stem-row">
+        {stemIds.map((id) => (
+          <li key={id} className="stem-row" data-testid={`stem-row-${id}`}>
             <span className="stem-name">{STEM_LABELS[id]}</span>
             <button
               type="button"
-              className={`btn toggle ${mixState[id].muted ? "active" : ""}`}
-              onClick={() => onUpdateStem(id, { muted: !mixState[id].muted })}
+              className={`btn toggle ${mixState[id]?.muted ? "active" : ""}`}
+              onClick={() => onUpdateStem(id, { muted: !mixState[id]?.muted })}
               title="Mudo"
             >
               M
             </button>
             <button
               type="button"
-              className={`btn toggle ${mixState[id].solo ? "active" : ""}`}
-              onClick={() => onUpdateStem(id, { solo: !mixState[id].solo })}
+              className={`btn toggle ${mixState[id]?.solo ? "active" : ""}`}
+              onClick={() => onUpdateStem(id, { solo: !mixState[id]?.solo })}
               title="Solo"
             >
               S
@@ -89,17 +91,16 @@ export function Mixer({
               min={0}
               max={1}
               step={0.01}
-              value={mixState[id].volume}
-              onChange={(e) =>
-                onUpdateStem(id, { volume: parseFloat(e.target.value) })
-              }
+              value={mixState[id]?.volume ?? 1}
+              onChange={(e) => onUpdateStem(id, { volume: parseFloat(e.target.value) })}
               aria-label={`Volume ${STEM_LABELS[id]}`}
             />
             <button
               type="button"
               className="btn small"
+              data-testid={`stem-download-${id}`}
               onClick={() => {
-                const wav = encodeWav(stems[id], SAMPLE_RATE);
+                const wav = encodeWav(packedToStereo(stems[id]), SAMPLE_RATE);
                 downloadBlob(new Blob([wav], { type: "audio/wav" }), `${id}.wav`);
               }}
             >

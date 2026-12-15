@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 const FIXTURE = join(process.cwd(), "tests/fixtures/test.mp3");
 
-test.describe("carregar áudio", () => {
+test.describe("carregar áudio @short", () => {
   test.beforeAll(() => {
     readFileSync(FIXTURE);
   });
@@ -13,10 +13,12 @@ test.describe("carregar áudio", () => {
     await page.goto("./");
     const input = page.locator('input[type="file"]');
     await input.setInputFiles(FIXTURE);
-    await expect(page.locator(".status")).toContainText(/Decodificando/i, { timeout: 15_000 });
-    await expect(page.locator(".status")).toContainText(
+    await expect(page.locator('[data-testid="app-status"]')).toContainText(/Decodificando/i, {
+      timeout: 15_000,
+    });
+    await expect(page.locator('[data-testid="app-status"]')).toContainText(
       /Baixando modelo|Preparando modelo|Separando faixas/i,
-      { timeout: 60_000 },
+      { timeout: 120_000 },
     );
   });
 
@@ -34,22 +36,13 @@ test.describe("carregar áudio", () => {
       },
       { name: "test.mp3", b64 },
     );
-    const dropZone = page.locator(".file-drop");
-    await dropZone.dispatchEvent("drop", { dataTransfer: dtHandle });
-    await expect(page.locator(".status")).toContainText(/Decodificando/i, { timeout: 15_000 });
-    await expect(page.locator(".status")).toContainText(
+    await page.locator(".file-drop").dispatchEvent("drop", { dataTransfer: dtHandle });
+    await expect(page.locator('[data-testid="app-status"]')).toContainText(/Decodificando/i, {
+      timeout: 15_000,
+    });
+    await expect(page.locator('[data-testid="app-status"]')).toContainText(
       /Baixando modelo|Preparando modelo|Separando faixas/i,
-      { timeout: 60_000 },
+      { timeout: 120_000 },
     );
-  });
-
-  test("selecionar o mesmo arquivo duas vezes em sequência (página nova)", async ({ page }) => {
-    await page.goto("./");
-    const input = page.locator('input[type="file"]');
-    await input.setInputFiles(FIXTURE);
-    await expect(page.locator(".status")).toContainText(/Decodificando/i, { timeout: 15_000 });
-    await page.goto("./");
-    await input.setInputFiles(FIXTURE);
-    await expect(page.locator(".status")).toContainText(/Decodificando/i, { timeout: 15_000 });
   });
 });

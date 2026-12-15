@@ -15,7 +15,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: npm run test:unit
+      - name: Cache ONNX model files
+        uses: actions/cache@v4
+        with:
+          path: public/models
+          key: onnx-models-20251215
+      - run: npm run test:e2e:prepare
+      - run: npm run test:separation:5min
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e:short
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
