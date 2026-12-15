@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
-    "test:separation": "tsx scripts/test-separation.ts"
+    "test:separation": "tsx scripts/test-separation.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:prepare": "node scripts/fetch-test-mp3.mjs"
   },
   "dependencies": {
     "onnxruntime-web": "^1.21.0",
@@ -17,6 +19,7 @@
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@playwright/test": "^1.49.0",
     "@vitejs/plugin-react": "^4.3.4",
     "onnxruntime-node": "^1.21.0",
     "tsx": "^4.19.0",
