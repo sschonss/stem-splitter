@@ -24,7 +24,7 @@ jobs:
           key: onnx-models-20251215
       - run: npm run test:e2e:prepare
       - run: npm run test:separation:5min
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e:short
 
   long-e2e:

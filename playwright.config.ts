@@ -8,14 +8,16 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:4173/stem-splitter/",
     headless: true,
-    launchOptions: {
-      args: ["--enable-precise-memory-info"],
-    },
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: {
+          args: ["--enable-precise-memory-info"],
+        },
+      },
     },
     {
       name: "webkit",

@@ -30,7 +30,11 @@ async function main() {
   const t0 = performance.now();
   const res = await fetch(MODEL_URL_6S);
   const modelBuf = Buffer.from(await res.arrayBuffer());
-  const session = await ort.InferenceSession.create(modelBuf, { graphOptimizationLevel: "all" });
+  const session = await ort.InferenceSession.create(modelBuf, {
+    graphOptimizationLevel: "disabled",
+    enableCpuMemArena: false,
+    enableMemPattern: false,
+  });
   const decode = spawnSync(
     "ffmpeg",
     ["-i", audioPath, "-ar", String(SAMPLE_RATE), "-ac", "2", "-f", "f32le", "-"],
@@ -59,9 +63,11 @@ async function main() {
   }
   const weight = new Float32Array(totalLen);
   const chunkBuf = new Float32Array(N_CHANNELS * N_SAMPLES);
+  const inputCopy = new Float32Array(N_CHANNELS * N_SAMPLES);
   for (let i = 0; i < nChunks; i++) {
     buildChunkInput(mix, i, STRIDE, N_SAMPLES, chunkBuf);
-    const inputTensor = new ort.Tensor("float32", chunkBuf, [1, N_CHANNELS, N_SAMPLES]);
+    inputCopy.set(chunkBuf);
+    const inputTensor = new ort.Tensor("float32", inputCopy, [1, N_CHANNELS, N_SAMPLES]);
     const result = await session.run({ mix: inputTensor });
     accumulateChunk(
       result.stems.data as Float32Array,

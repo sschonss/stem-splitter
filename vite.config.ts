@@ -7,7 +7,15 @@ export default defineConfig({
   define: {
     "import.meta.env.VITE_LOCAL_MODELS": JSON.stringify(process.env.VITE_LOCAL_MODELS ?? ""),
   },
-  optimizeDeps: { exclude: ["onnxruntime-web"] },
+  optimizeDeps: { exclude: ["onnxruntime-web", "onnxruntime-web/dist/ort.wasm.min.mjs"] },
+  resolve: {
+    alias: {
+      "onnxruntime-web/dist/ort.wasm.min.mjs": new URL(
+        "node_modules/onnxruntime-web/dist/ort.wasm.min.mjs",
+        import.meta.url,
+      ).pathname,
+    },
+  },
   build: {
     rollupOptions: {
       output: {

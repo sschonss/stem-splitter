@@ -34,7 +34,9 @@ async function main() {
 
   const tLoad = performance.now();
   const session = await ort.InferenceSession.create(modelBuf, {
-    graphOptimizationLevel: "all",
+    graphOptimizationLevel: "disabled",
+    enableCpuMemArena: false,
+    enableMemPattern: false,
   });
   console.log(`Sessão criada em ${((performance.now() - tLoad) / 1000).toFixed(2)} s`);
 
