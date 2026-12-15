@@ -6,3 +6,6 @@ dist
 .env.*
 artifacts
 test-out
+tests/fixtures/test.mp3
+playwright-report
+test-results

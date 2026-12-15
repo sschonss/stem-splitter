@@ -12,6 +12,7 @@ import { createInferenceSession, type LoadProgress } from "./lib/model";
 import { separateAllStems } from "./lib/separator";
 import { STEM_IDS, type StemBuffers } from "./lib/constants";
 import { useStemPlayback } from "./hooks/useStemPlayback";
+import { AudioFileDrop } from "./components/AudioFileDrop";
 
 type Phase = "idle" | "decoding" | "loading-model" | "separating" | "ready" | "error";
 
@@ -28,6 +29,12 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   const playback = useStemPlayback(stems, duration);
+
+  const onRejectFile = useCallback((message: string) => {
+    setError(message);
+    setPhase("error");
+    setStatusMessage(message);
+  }, []);
 
   const onFile = useCallback(async (file: File) => {
     setError(null);
@@ -94,18 +101,12 @@ export function App() {
 
       <section className="panel upload">
         <h2>1. Carregar áudio</h2>
-        <label className="file-drop">
-          <input
-            type="file"
-            accept="audio/*"
-            disabled={busy}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void onFile(f);
-            }}
-          />
-          <span>{fileName ?? "Clique ou arraste um arquivo de áudio"}</span>
-        </label>
+        <AudioFileDrop
+          disabled={busy}
+          fileName={fileName}
+          onFile={(f) => void onFile(f)}
+          onReject={onRejectFile}
+        />
         {busy && (
           <div className="progress-wrap" role="progressbar" aria-valuenow={Math.round(progress * 100)}>
             <div className="progress-bar" style={{ width: `${progress * 100}%` }} />

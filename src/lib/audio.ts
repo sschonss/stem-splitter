@@ -12,9 +12,36 @@ export function makeTransitionWindow(segment: number, overlap: number): Float32A
 }
 
 export async function decodeAudioFile(file: File): Promise<AudioBuffer> {
-  const buf = await file.arrayBuffer();
-  const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
-  return ctx.decodeAudioData(buf.slice(0));
+  let buf: ArrayBuffer;
+  try {
+    buf = await file.arrayBuffer();
+  } catch {
+    throw new Error(
+      "Não foi possível ler o arquivo. Tente de novo ou escolha outro arquivo de áudio.",
+    );
+  }
+  if (buf.byteLength === 0) {
+    throw new Error("O arquivo está vazio. Escolha outro áudio.");
+  }
+  const webkit = window as unknown as { webkitAudioContext?: typeof AudioContext };
+  const Ctx = window.AudioContext ?? webkit.webkitAudioContext;
+  if (!Ctx) {
+    throw new Error(
+      "Este navegador não suporta decodificação de áudio (Web Audio API indisponível).",
+    );
+  }
+  const ctx = new Ctx({ sampleRate: SAMPLE_RATE });
+  try {
+    const decoded = await ctx.decodeAudioData(buf.slice(0));
+    await ctx.close();
+    return decoded;
+  } catch {
+    await ctx.close().catch(() => undefined);
+    throw new Error(
+      "Não foi possível decodificar este áudio neste navegador. " +
+        "MP3 costuma funcionar no Chrome e Firefox; no Safari, se falhar, exporte como WAV ou M4A e tente outra vez.",
+    );
+  }
 }
 
 export function audioBufferToStereo(audio: AudioBuffer): StereoBuffer {
