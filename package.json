@@ -8,11 +8,17 @@
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
     "test:separation": "tsx scripts/test-separation.ts",
+    "test:separation:5min": "tsx scripts/test-separation-5min-node.ts",
+    "test:unit": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:prepare": "node scripts/fetch-test-mp3.mjs"
+    "test:e2e:short": "playwright test --grep @short",
+    "test:e2e:integration": "playwright test --grep @integration",
+    "test:e2e:long": "playwright test --grep @long",
+    "test:e2e:prepare": "node scripts/fetch-test-mp3.mjs && node scripts/fetch-models.mjs",
+    "test:e2e:prepare-long": "node scripts/fetch-test-mp3.mjs && node scripts/fetch-models.mjs && node scripts/generate-5min-audio.mjs"
   },
   "dependencies": {
-    "onnxruntime-web": "^1.21.0",
+    "onnxruntime-web": "1.21.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -23,6 +29,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "onnxruntime-node": "^1.21.0",
     "tsx": "^4.19.0",
+    "vitest": "^3.0.0",
     "typescript": "~5.7.0",
     "vite": "^6.0.0"
   }

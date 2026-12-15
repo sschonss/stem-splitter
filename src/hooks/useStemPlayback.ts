@@ -1,34 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SAMPLE_RATE, STEM_IDS, type StemBuffers, type StemId } from "../lib/constants";
+import { SAMPLE_RATE, type StemBuffers, type StemId } from "../lib/constants";
+import { packedToStereo } from "../lib/audio";
+import type { StemLayout } from "../lib/separationCore";
 
-export type StemMixState = Record<
-  StemId,
-  { muted: boolean; solo: boolean; volume: number }
->;
+export type StemMixState = Record<string, { muted: boolean; solo: boolean; volume: number }>;
 
-const defaultMix = (): StemMixState =>
+const defaultMix = (stemIds: StemLayout): StemMixState =>
   Object.fromEntries(
-    STEM_IDS.map((id) => [id, { muted: false, solo: false, volume: 1 }]),
-  ) as StemMixState;
+    stemIds.map((id) => [id, { muted: false, solo: false, volume: 1 }]),
+  );
 
-function effectiveGain(state: StemMixState, id: StemId): number {
-  const anySolo = STEM_IDS.some((s) => state[s].solo);
+function effectiveGain(state: StemMixState, stemIds: StemLayout, id: string): number {
+  const anySolo = stemIds.some((s) => state[s]?.solo);
   const row = state[id];
+  if (!row) return 0;
   if (row.muted) return 0;
   if (anySolo && !row.solo) return 0;
   return row.volume;
 }
 
-export function useStemPlayback(stems: StemBuffers | null, duration: number) {
+export function useStemPlayback(
+  stems: StemBuffers | null,
+  duration: number,
+  stemIds: StemLayout,
+) {
   const ctxRef = useRef<AudioContext | null>(null);
   const sourcesRef = useRef<AudioBufferSourceNode[]>([]);
-  const gainsRef = useRef<Record<StemId, GainNode>>({} as Record<StemId, GainNode>);
+  const gainsRef = useRef<Record<string, GainNode>>({});
   const startedAtRef = useRef(0);
   const offsetRef = useRef(0);
   const playingRef = useRef(false);
-  const [mixState, setMixState] = useState<StemMixState>(defaultMix);
+  const [mixState, setMixState] = useState<StemMixState>(() => defaultMix(stemIds));
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+
+  useEffect(() => {
+    setMixState(defaultMix(stemIds));
+  }, [stemIds]);
 
   const stopSources = useCallback(() => {
     for (const s of sourcesRef.current) {
@@ -47,12 +55,12 @@ export function useStemPlayback(stems: StemBuffers | null, duration: number) {
 
   const applyGains = useCallback(
     (state: StemMixState) => {
-      for (const id of STEM_IDS) {
+      for (const id of stemIds) {
         const g = gainsRef.current[id];
-        if (g) g.gain.value = effectiveGain(state, id);
+        if (g) g.gain.value = effectiveGain(state, stemIds, id);
       }
     },
-    [],
+    [stemIds],
   );
 
   const startPlayback = useCallback(
@@ -61,16 +69,19 @@ export function useStemPlayback(stems: StemBuffers | null, duration: number) {
       stopSources();
       const ctx = ensureContext();
       const when = ctx.currentTime + 0.05;
-      const len = stems.drums[0].length;
+      const len = stems[stemIds[0]]?.[0]?.length ?? 0;
       const sources: AudioBufferSourceNode[] = [];
-      for (const id of STEM_IDS) {
+      for (const id of stemIds) {
+        const pair = stems[id];
+        if (!pair) continue;
+        const stereo = packedToStereo(pair);
         const buf = ctx.createBuffer(2, len, SAMPLE_RATE);
-        buf.copyToChannel(stems[id][0], 0);
-        buf.copyToChannel(stems[id][1], 1);
+        buf.copyToChannel(stereo[0], 0);
+        buf.copyToChannel(stereo[1], 1);
         const src = ctx.createBufferSource();
         src.buffer = buf;
         const gain = ctx.createGain();
-        gain.gain.value = effectiveGain(mixState, id);
+        gain.gain.value = effectiveGain(mixState, stemIds, id);
         src.connect(gain);
         gain.connect(ctx.destination);
         gainsRef.current[id] = gain;
@@ -83,7 +94,7 @@ export function useStemPlayback(stems: StemBuffers | null, duration: number) {
       playingRef.current = true;
       setPlaying(true);
     },
-    [stems, mixState, stopSources, ensureContext],
+    [stems, mixState, stopSources, ensureContext, stemIds],
   );
 
   const pause = useCallback(() => {
@@ -136,7 +147,7 @@ export function useStemPlayback(stems: StemBuffers | null, duration: number) {
     };
   }, [stopSources]);
 
-  const updateStem = useCallback((id: StemId, patch: Partial<StemMixState[StemId]>) => {
+  const updateStem = useCallback((id: StemId, patch: Partial<StemMixState[string]>) => {
     setMixState((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
   }, []);
 
@@ -148,6 +159,6 @@ export function useStemPlayback(stems: StemBuffers | null, duration: number) {
     togglePlay,
     seek,
     pause,
-    effectiveGainFor: (id: StemId) => effectiveGain(mixState, id),
+    effectiveGainFor: (id: StemId) => effectiveGain(mixState, stemIds, id),
   };
 }

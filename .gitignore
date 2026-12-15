@@ -7,5 +7,7 @@ dist
 artifacts
 test-out
 tests/fixtures/test.mp3
+tests/fixtures/test-5min.mp3
 playwright-report
+public/models/*.onnx
 test-results

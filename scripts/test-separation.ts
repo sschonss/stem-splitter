@@ -8,7 +8,7 @@ import {
   SAMPLE_RATE,
   STEM_IDS,
   STRIDE,
-  MODEL_URL,
+  MODEL_URL_6S,
 } from "../src/lib/constants";
 import { makeTransitionWindow, stereoRms } from "../src/lib/audio";
 
@@ -27,7 +27,7 @@ function makeTestStereo(length: number): [Float32Array, Float32Array] {
 
 async function main() {
   console.log("Baixando modelo…");
-  const res = await fetch(MODEL_URL);
+  const res = await fetch(MODEL_URL_6S);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const modelBuf = Buffer.from(await res.arrayBuffer());
   console.log(`Modelo: ${(modelBuf.length / 1e6).toFixed(1)} MB`);

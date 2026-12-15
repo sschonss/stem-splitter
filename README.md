@@ -53,10 +53,28 @@ npm run build
 npm run preview
 ```
 
-Teste da pipeline de separação (Node + `onnxruntime-node`, um trecho sintético):
+### Testes
 
 ```bash
+npm run test:unit
 npm run test:separation
+npm run test:e2e:prepare
+npm run test:e2e:short
+```
+
+Separação de ~5 min (loop do `test.mp3` do Demucs), mesma lógica de trechos/overlap-add, via `onnxruntime-node`:
+
+```bash
+npm run test:separation:5min
+```
+
+E2E no navegador (build com modelos locais em `public/models/`, gitignored):
+
+```bash
+VITE_LOCAL_MODELS=1 npm run build
+npm run test:e2e:integration
+npm run test:e2e:prepare-long
+npm run test:e2e:long
 ```
 
 ## Créditos e licenças

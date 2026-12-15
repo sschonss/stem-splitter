@@ -1,4 +1,9 @@
-import { N_CHANNELS, SAMPLE_RATE, type StereoBuffer } from "./constants";
+import { N_CHANNELS, SAMPLE_RATE, type PackedStereo, type StereoBuffer } from "./constants";
+import { unpackF16ToF32 } from "./float16";
+
+export function packedToStereo(pair: PackedStereo): StereoBuffer {
+  return [unpackF16ToF32(pair[0]), unpackF16ToF32(pair[1])];
+}
 
 export function makeTransitionWindow(segment: number, overlap: number): Float32Array {
   const w = new Float32Array(segment);
